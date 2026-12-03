@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0a0c12" />
+<meta name="description" content="rsc-sanitize — client-side menu-aware sanitizer for MikroTik RouterOS configs: passwords, keys and personal data → junk, IPs/MACs → consistent placeholders. Zero dependencies, zero network calls." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill='%237cc0ff' d='M256 0c4.6 0 9.2 1 13.4 2.9L457.7 82.8c22 9.3 38.4 31 38.3 57.2c-.5 99.2-41.3 280.7-213.6 363.2c-16.7 8-36.1 8-52.8 0C57.3 420.7 16.5 239.2 16 140c-.1-26.2 16.3-47.9 38.3-57.2L242.7 2.9C246.8 1 251.4 0 256 0z'/%3E%3C/svg%3E" />
+<title>rsc-sanitize — client-side RouterOS config sanitizer · by TONAENTS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0a0c12;
+    --ink:#f5f7fa;
+    --muted:rgba(245,247,250,.55);
+    --stroke:rgba(255,255,255,.16);
+    --card:rgba(255,255,255,.03);
+    --card-stroke:rgba(255,255,255,.08);
+    --glass:rgba(24,26,36,.55);
+    --spring:cubic-bezier(.32,1.45,.35,1);
+    --sab:env(safe-area-inset-bottom, 0px);
+  }
+  *,*::before,*::after{ box-sizing:border-box; margin:0; padding:0; }
+  html{ height:100%; }
+  body{
+    min-height:100%;
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.65;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{ font:inherit; color:inherit; touch-action:manipulation; }
+  :focus-visible{ outline:2px solid #4da3ff; outline-offset:3px; border-radius:8px; }
+  ::selection{ background:rgba(124,192,255,.30); }
+
+  ::-webkit-scrollbar{ width:10px; height:10px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.14); border-radius:99px; border:2px solid transparent; background-clip:padding-box; }
+  ::-webkit-scrollbar-thumb:hover{ background:rgba(255,255,255,.24); background-clip:padding-box; }
+
+  .orb{ position:fixed; border-radius:50%; pointer-events:none; width:70vmax; height:70vmax;
+        animation:drift 22s ease-in-out infinite alternate; }
+  .orb-a{ top:-25%; left:-20%;  background:radial-gradient(closest-side, rgba(10,132,255,.38), transparent 70%); }
+  .orb-b{ bottom:-30%; right:-18%; animation-delay:-11s;
+           background:radial-gradient(closest-side, rgba(191,90,242,.30), transparent 70%); }
+  @keyframes drift{ to{ transform:translate(4%,6%) scale(1.08); } }
+
+  .wrap{ position:relative; width:min(880px, 100% - 40px); margin:0 auto; }
+  a{ color:#8fc6ff; }
+  a:hover{ color:#b8d9ff; }
+
+  .top{ display:flex; align-items:center; gap:10px; padding:20px 0 0;
+        font-size:12px; font-weight:700; letter-spacing:1.6px; text-transform:uppercase;
+        color:rgba(255,255,255,.45); }
+  .top .logo{ width:30px; height:30px; border-radius:10px; flex:none;
+    display:grid; place-items:center;
+    background:radial-gradient(130% 100% at 18% -10%, rgba(160,200,255,.28), transparent 52%), rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 6px 18px -8px rgba(10,132,255,.55); }
+  .top .logo svg{ width:15px; height:15px; fill:#8fc6ff; }
+  .top .ver{ font-size:10px; font-weight:800; letter-spacing:1px; text-transform:none;
+    color:#9fd0ff; padding:4px 9px; border-radius:999px;
+    background:rgba(10,132,255,.12); border:1px solid rgba(10,132,255,.28);
+    white-space:nowrap; }
+  .top .validator{ margin-left:auto; display:inline-flex; align-items:center; gap:7px;
+    font-size:10px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase;
+    color:#9fd0ff; text-decoration:none; padding:7px 13px; border-radius:999px;
+    border:1px solid transparent; white-space:nowrap;
+    background:
+      linear-gradient(rgba(10,12,18,.85), rgba(10,12,18,.85)) padding-box,
+      linear-gradient(92deg, rgba(124,192,255,.85), rgba(177,140,255,.85)) border-box;
+    box-shadow:0 6px 24px -10px rgba(10,132,255,.6), inset 0 1px 0 rgba(255,255,255,.16);
+    transition:transform .45s cubic-bezier(.22,1,.36,1), box-shadow .45s cubic-bezier(.22,1,.36,1); }
+  .top .validator:hover{ transform:translateY(-2px);
+    box-shadow:0 12px 32px -10px rgba(10,132,255,.9), inset 0 1px 0 rgba(255,255,255,.25); }
+  .top .validator:active{ transform:translateY(0) scale(.98); }
+  .top .validator svg{ width:10px; height:10px; fill:#9fd0ff; flex:none;
+    transition:transform .45s cubic-bezier(.22,1,.36,1); }
+  .top .validator:hover svg{ transform:translate(2px,-2px); }
+  .top .gh{ }
+
+  h1{
+    font-family:"Space Grotesk","Inter",sans-serif;
+    font-size:clamp(34px, 6vw, 56px); font-weight:700; letter-spacing:-1.5px; line-height:1.05;
+    margin-top:34px;
+  }
+  h1 span{ background:linear-gradient(92deg,#7cc0ff,#b18cff);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub{ margin-top:14px; color:var(--muted); font-size:15px; max-width:600px; }
+  .sub b{ color:rgba(245,247,250,.85); font-weight:600; }
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-top:20px; }
+  .chip{ display:inline-flex; align-items:center; gap:6px;
+    font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase;
+    color:rgba(255,255,255,.55); padding:6px 11px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); }
+  .chip b{ color:#8fc6ff; }
+  .chip.grad{ border-color:transparent;
+    background:
+      linear-gradient(rgba(10,12,18,.82), rgba(10,12,18,.82)) padding-box,
+      linear-gradient(92deg, rgba(124,192,255,.75), rgba(177,140,255,.75)) border-box;
+    color:#9fd0ff;
+    box-shadow:0 6px 26px -10px rgba(10,132,255,.5); }
+
+  .creditsrow{ margin-top:26px; text-align:center; }
+  .credits{ display:inline-flex; align-items:center; gap:13px; max-width:calc(100vw - 40px);
+    padding:13px 18px 13px 14px; border-radius:18px; text-decoration:none;
+    border:1px solid rgba(124,192,255,.22); background:rgba(255,255,255,.04);
+    -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10), 0 12px 32px -20px rgba(10,132,255,.6);
+    transition:transform .55s cubic-bezier(.22,1,.36,1),
+      box-shadow .55s cubic-bezier(.22,1,.36,1),
+      border-color .55s cubic-bezier(.22,1,.36,1);
+    will-change:transform; }
+  .credits:hover{ transform:translateY(-3px); border-color:rgba(124,192,255,.5);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 18px 40px -20px rgba(10,132,255,.85); }
+  .credits:active{ transform:translateY(-1px) scale(.985); transition-duration:.2s; }
+  .credits .clogo{ width:42px; height:42px; flex:none; border-radius:13px; display:grid; place-items:center;
+    background:radial-gradient(130% 100% at 18% -10%, rgba(160,200,255,.28), transparent 55%), rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.14); box-shadow:inset 0 1px 0 rgba(255,255,255,.2); }
+  .credits .clogo svg{ width:20px; height:20px; fill:#dbe8f5; }
+  .credits .ctxt{ display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-width:0; }
+  .credits .cred-l{ font-size:9.5px; font-weight:800; letter-spacing:2px; text-transform:uppercase;
+    color:rgba(245,247,250,.45); }
+  .credits .cred-n{ margin-top:2px; font-family:"Space Grotesk","Inter",sans-serif; font-weight:700; font-size:15.5px;
+    background:linear-gradient(92deg,#7cc0ff,#b18cff);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .credits .cred-s{ margin-top:2px; font-size:11px; color:rgba(245,247,250,.42); letter-spacing:.3px; }
+  .credits .cred-up{ width:13px; height:13px; fill:#7cc0ff; flex:none; margin-left:2px;
+    transition:transform .55s cubic-bezier(.22,1,.36,1); }
+  .credits:hover .cred-up{ transform:translate(3px,-3px); }
+
+  section{ margin-top:46px; }
+  h2{ font-family:"Space Grotesk","Inter",sans-serif; font-size:21px; font-weight:700;
+      letter-spacing:-.3px; margin-bottom:14px; }
+  h2 span{ background:linear-gradient(92deg,#7cc0ff,#b18cff);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  .panel{ border:1px solid var(--stroke); border-radius:22px; padding:24px 22px;
+    background:var(--glass); margin-top:0;
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:0 18px 48px -12px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14); }
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .panel{ background:rgba(19,21,29,.97); }
+  }
+  textarea{ width:100%; min-height:170px; resize:vertical;
+    font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:12.5px; line-height:1.65;
+    color:#dbe8f5; background:rgba(0,0,0,.30);
+    border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:14px 16px; }
+  textarea:focus{ outline:2px solid rgba(77,163,255,.6); outline-offset:2px; }
+  textarea::placeholder{ color:rgba(245,247,250,.3); }
+  .note{ margin-top:12px; font-size:11.5px; color:rgba(245,247,250,.4); }
+  .note b{ color:#7ee08a; font-weight:600; }
+
+  .stats{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .st{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px;
+    color:var(--muted); padding:7px 12px; border-radius:10px;
+    background:var(--card); border:1px solid var(--card-stroke); }
+  .st b{ color:#dbe8f5; font-family:"JetBrains Mono",ui-monospace,monospace; margin-left:5px; }
+
+  .duo{ display:flex; flex-direction:column; --split:50%;
+        height:clamp(520px, 110vw, 800px); }
+  .duo .pane{ display:flex; flex-direction:column; min-height:0; }
+  .duo .before{ flex:0 0 var(--split); }
+  .duo .after{ flex:1 1 auto; }
+  .duo pre{ flex:1 1 auto; min-height:0; max-height:none; overscroll-behavior:contain; }
+  .duo h3{ font-size:10.5px; font-weight:800; letter-spacing:1.2px;
+    text-transform:uppercase; }
+  .duo .before h3{ color:#f0b25a; } .duo .after h3{ color:#7ee08a; }
+  .panehead{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .panehead h3{ flex:1 1 auto; min-width:0; }
+  .tbtn{ flex:none; display:inline-flex; align-items:center; gap:6px;
+    font-size:10px; font-weight:800; letter-spacing:.8px; text-transform:uppercase;
+    padding:5px 11px; border-radius:9px; cursor:pointer;
+    transition:background .2s, transform .25s, box-shadow .25s; }
+  .tbtn svg{ width:10px; height:10px; fill:currentColor; flex:none; }
+  .tbtn:hover{ transform:translateY(-1px); }
+  .tbtn:active{ transform:translateY(0) scale(.97); }
+  .tbtn:disabled{ opacity:.35; cursor:not-allowed; transform:none; box-shadow:none; }
+  .tbtn.good{ color:#7ee08a; border:1px solid rgba(126,224,138,.35); background:rgba(126,224,138,.08); }
+  .tbtn.good:hover:not(:disabled){ background:rgba(126,224,138,.17);
+    box-shadow:0 4px 16px -6px rgba(126,224,138,.5); }
+  .tbtn.ok{ color:#aef2bc; border-color:rgba(126,224,138,.6); background:rgba(126,224,138,.22); }
+  .tbtn svg.i-copy{ fill:none; stroke:currentColor; stroke-width:2.4;
+    stroke-linecap:round; stroke-linejoin:round; }
+  .tbtn.warn{ color:#f0b25a; border:1px solid rgba(240,178,90,.35); background:rgba(240,178,90,.08); }
+  .tbtn.warn:hover{ background:rgba(240,178,90,.17);
+    box-shadow:0 4px 16px -6px rgba(240,178,90,.5); }
+  .sep{ flex:none; height:22px; align-self:stretch; cursor:row-resize; touch-action:none;
+    display:flex; align-items:center; justify-content:center; z-index:2; }
+  .sep .grip{ width:62px; height:4px; border-radius:99px; background:rgba(255,255,255,.22);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+    transition:background .25s, box-shadow .25s, width .25s; }
+  .sep:hover .grip, .sep.dragging .grip{ width:96px;
+    background:linear-gradient(90deg,#7cc0ff,#b18cff);
+    box-shadow:0 0 16px rgba(124,192,255,.5); }
+  .hint{ margin:-2px 0 10px; font-size:11.5px; color:rgba(245,247,250,.42); }
+  pre{ font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:12.5px; line-height:1.6;
+    background:rgba(0,0,0,.38); border:1px solid rgba(255,255,255,.10);
+    border-radius:14px; padding:14px 0; overflow:auto; max-height:420px;
+    -webkit-overflow-scrolling:touch; }
+  pre .cl{ display:flex; width:max-content; min-width:100%; white-space:pre; }
+  pre .cl .no{ flex:none; width:44px; text-align:right; padding-right:12px;
+    color:rgba(245,247,250,.24); user-select:none; -webkit-user-select:none; }
+  pre .cl .tx{ padding-right:16px; color:#dbe8f5; }
+  .before .cl.ch{ background:rgba(240,178,90,.09); box-shadow:inset 3px 0 0 rgba(240,178,90,.55); }
+  .after  .cl.ch{ background:rgba(124,192,255,.09); box-shadow:inset 3px 0 0 rgba(124,192,255,.55); }
+  pre mark{ background:none; border-radius:4px; padding:1px 2px; margin:0 -1px; font-weight:700; }
+  .before mark{ background:rgba(240,178,90,.26); color:#ffe3ba;
+    box-shadow:0 0 0 1px rgba(240,178,90,.35); }
+  .after  mark{ background:rgba(124,192,255,.20); color:#dbe8f5;
+    box-shadow:0 0 0 1px rgba(124,192,255,.35); }
+  .duo .after h3{ transition:color .5s ease; }
+  .duo .after .cl.ch, .duo .after mark{ transition:background .5s ease, box-shadow .5s ease,
+    color .5s ease; }
+  .duo.rd .after h3{ color:#d9a8f5; }
+  .duo.rd .after .cl.ch{ background:rgba(191,90,242,.10);
+    box-shadow:inset 3px 0 0 rgba(191,90,242,.60); }
+  .duo.rd .after mark{ background:rgba(191,90,242,.17); color:#eed9fb;
+    box-shadow:0 0 0 1px rgba(191,90,242,.35); }
+  .after .rd{ position:relative; top:4px; overflow:hidden; display:inline-block;
+    margin:0 2px; padding:2px 8px; border-radius:6px;
+    font-size:10px; font-weight:800; letter-spacing:.7px; line-height:1;
+    text-transform:uppercase; color:#f2c6ff;
+    background:#140b20; border:1px solid rgba(191,90,242,.42);
+    box-shadow:0 0 14px -5px rgba(191,90,242,.65), inset 0 0 10px rgba(191,90,242,.14); }
+  .after .rd::after{ content:""; position:absolute; inset:0;
+    background:linear-gradient(105deg, transparent 30%, rgba(242,198,255,.30) 50%, transparent 70%);
+    transform:translateX(-130%); animation:rshine 4.2s ease-in-out infinite; }
+  @keyframes rshine{ 0%,55%{ transform:translateX(-130%); }
+    82%,100%{ transform:translateX(130%); } }
+
+  .erlist{ display:flex; flex-direction:column; gap:9px; }
+  .er{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+    font-size:13px; color:var(--muted);
+    padding:11px 14px; border-radius:12px;
+    background:var(--card); border:1px solid var(--card-stroke); }
+  .er b{ color:#dbe8f5; font-family:"JetBrains Mono",ui-monospace,monospace; }
+  .er .dot{ flex:none; width:8px; height:8px; border-radius:50%; align-self:center; }
+  .dot.sec{ background:#f0b25a; } .dot.ip{ background:#7cc0ff; }
+  .dot.v6{ background:#b18cff; } .dot.mac{ background:#7ee08a; }
+  .er em{ font-style:normal; font-size:11px; color:rgba(245,247,250,.4); margin-left:auto; }
+  .er code{ font-size:11.5px; background:rgba(0,0,0,.30); }
+
+  .modes{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .mode{ position:relative; text-align:left; cursor:pointer;
+    padding:18px 20px; border-radius:18px;
+    border:1px solid var(--card-stroke); background:var(--card);
+    color:var(--ink); font:inherit;
+    transition:transform .3s cubic-bezier(.22,1,.36,1), border-color .25s ease,
+      box-shadow .5s ease; }
+  .mode:hover{ transform:translateY(-2px); border-color:rgba(124,192,255,.4); }
+  .mode.on{ border-color:transparent;
+    background:
+      linear-gradient(rgba(10,12,18,.85), rgba(10,12,18,.85)) padding-box,
+      linear-gradient(92deg, rgba(124,192,255,.7), rgba(177,140,255,.7)) border-box;
+    box-shadow:0 10px 30px -12px rgba(10,132,255,.55), inset 0 1px 0 rgba(255,255,255,.12); }
+  .mode .glow{ position:absolute; inset:-1px; border-radius:inherit; padding:1px;
+    pointer-events:none; opacity:0; transition:opacity .55s ease; }
+  .mode.on .glow{ opacity:1; }
+  .mode .sheen{ position:absolute; inset:0; border-radius:inherit; overflow:hidden;
+    pointer-events:none; }
+  .mode .sheen::after{ content:""; position:absolute; inset:0; opacity:0;
+    transform:translateX(-130%);
+    background:linear-gradient(105deg, transparent 25%, rgba(124,192,255,.18) 46%,
+      rgba(177,140,255,.18) 54%, transparent 75%); }
+  .mode.on .sheen::after{ animation:sweep .95s cubic-bezier(.33,.7,.25,1) .05s both; }
+  @supports ((-webkit-mask-composite:xor) or (mask-composite:exclude)){
+    .mode.on{ background:var(--card); }
+    .mode .glow{
+      background:linear-gradient(115deg, rgba(124,192,255,.95), rgba(177,140,255,.95) 50%, rgba(124,192,255,.95));
+      background-size:200% 100%; animation:flow 7s linear infinite;
+      -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite:xor;
+      mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite:exclude; }
+  }
+  @keyframes flow{ from{ background-position:0% 0; } to{ background-position:200% 0; } }
+  @keyframes sweep{ 0%{ transform:translateX(-130%); opacity:0; }
+    30%{ opacity:1; } 100%{ transform:translateX(130%); opacity:0; } }
+  .mode b{ display:block; font-family:"Space Grotesk","Inter",sans-serif; font-size:16px;
+    font-weight:700; letter-spacing:-.2px; }
+  .mode small{ display:block; margin-top:5px; font-size:11.5px; color:var(--muted); }
+  .modes .mode{ animation:mIn .5s both; }
+  .modes .mode:nth-child(2){ animation-delay:.09s; }
+  @keyframes mIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+  .mrow{ display:flex; gap:22px; flex-wrap:wrap; align-items:center; margin-top:14px;
+    font-size:12.5px; font-weight:600; color:var(--muted); }
+  .mopt{ display:inline-flex; align-items:center; gap:9px; }
+  .sw{ position:relative; width:38px; height:22px; flex:none; cursor:pointer; display:inline-block; }
+  .sw input{ position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+  .sw .knob{ position:absolute; inset:0; border-radius:999px;
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18);
+    transition:background .25s ease; }
+  .sw .knob::after{ content:""; position:absolute; top:2px; left:2px; width:16px; height:16px;
+    border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.4);
+    transition:transform .25s cubic-bezier(.32,1.45,.35,1); }
+  .sw input:checked + .knob{ background:linear-gradient(90deg,#2e97ff,#7c5cff); }
+  .sw input:checked + .knob::after{ transform:translateX(16px); }
+  .q{ position:relative; width:16px; height:16px; flex:none; border-radius:50%;
+    display:inline-grid; place-items:center; cursor:pointer;
+    font-size:10px; font-weight:800; color:#9fd0ff;
+    background:rgba(10,132,255,.14); border:1px solid rgba(10,132,255,.32);
+    transition:background .2s ease, transform .2s cubic-bezier(.32,1.45,.35,1); }
+  .q:hover, .q:focus-visible{ transform:scale(1.15); background:rgba(10,132,255,.28); outline:none; }
+  .excount{ color:#f0b25a; font-weight:700; font-family:"JetBrains Mono",monospace; }
+  pre .cl .ex{ flex:none; width:24px; display:inline-flex; align-items:center; justify-content:center; }
+  .before .cl .ex input{ display:block; appearance:none; -webkit-appearance:none;
+    width:13px; height:13px; border-radius:4px; border:1px solid rgba(240,178,90,.55);
+    cursor:pointer; background:rgba(0,0,0,.3);
+    transition:background .18s ease, transform .18s cubic-bezier(.32,1.45,.35,1); }
+  .before .cl .ex input:checked{ background:rgba(240,178,90,.85);
+    box-shadow:inset 0 0 0 2px rgba(10,12,18,.9); transform:scale(1.12); }
+  .before .cl.xc{ opacity:.55; }
+  .before .cl.xc .tx{ text-decoration:line-through; text-decoration-color:rgba(240,178,90,.4); }
+
+  p{ color:var(--muted); margin-bottom:12px; }
+  p b, li b{ color:rgba(245,247,250,.85); font-weight:600; }
+  ul{ margin:0 0 12px 20px; color:var(--muted); }
+  li{ margin-bottom:6px; }
+  li::marker{ color:#7cc0ff; }
+  code{ font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; font-size:.92em;
+    background:rgba(10,132,255,.10); border-radius:6px; padding:1.5px 6px; }
+
+  footer{ margin-top:56px; padding-bottom:calc(64px + var(--sab)); color:rgba(245,247,250,.38);
+    font-size:12px; text-align:center; }
+  footer a{ color:#b8d9ff; text-decoration:none; }
+  footer a:hover{ text-decoration:underline; text-underline-offset:3px; }
+
+  .qov{ position:fixed; inset:0; z-index:60; display:none; place-items:center; padding:22px; }
+  .qov.open{ display:grid; }
+  .qback{ position:absolute; inset:0; background:rgba(5,6,10,.68);
+    -webkit-backdrop-filter:blur(9px); backdrop-filter:blur(9px);
+    animation:qfade .32s ease both; }
+  .qcard{ position:relative; width:min(520px, 100%); max-height:min(86vh, 660px); overflow:auto;
+    overscroll-behavior:contain; padding:26px 24px 22px; border-radius:22px; text-align:left;
+    background:rgba(16,18,28,.97); border:1px solid rgba(124,192,255,.30);
+    box-shadow:0 30px 90px -20px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.14);
+    animation:qpop .5s var(--spring) both; }
+  @keyframes qfade{ from{ opacity:0; } }
+  @keyframes qpop{ from{ opacity:0; transform:translateY(16px) scale(.96); } }
+  .qcard h3{ font-family:"Space Grotesk","Inter",sans-serif; font-size:19px; font-weight:700;
+    letter-spacing:-.2px; padding-right:34px; }
+  .qcard p{ margin:10px 0 0; font-size:13px; line-height:1.6; color:var(--muted); }
+  .qcard p.xnote{ margin-top:14px; font-size:11.5px; color:rgba(245,247,250,.45); }
+  .qclose{ position:absolute; top:14px; right:14px; width:30px; height:30px; border-radius:50%;
+    display:grid; place-items:center; cursor:pointer; color:rgba(255,255,255,.6);
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);
+    transition:background .2s ease, color .2s ease, transform .2s var(--spring); }
+  .qclose:hover{ background:rgba(255,255,255,.16); color:#fff; }
+  .qclose:active{ transform:scale(.9); }
+  .qclose svg{ width:11px; height:11px; fill:none; stroke:currentColor;
+    stroke-width:2.4; stroke-linecap:round; }
+  .xdemo{ margin-top:16px; display:flex; flex-direction:column; gap:9px; padding:14px 16px;
+    border-radius:14px; background:rgba(0,0,0,.38); border:1px solid rgba(255,255,255,.10);
+    font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:12px; }
+  .xm{ display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .xm .k{ flex:none; width:88px; text-align:right; font-size:10px; letter-spacing:.5px;
+    color:rgba(245,247,250,.38); text-transform:uppercase; }
+  .xm .a{ flex:none; color:#9fd0ff; }
+  .xm .v{ position:relative; display:inline-flex; max-width:100%; overflow:hidden;
+    color:#ffe3ba; font-weight:600; }
+  .xm .vo{ overflow:hidden; text-overflow:ellipsis; }
+  .xm .bar{ position:absolute; inset:-2px -7px; border-radius:7px; display:grid;
+    place-items:center; background:#140b20; border:1px solid rgba(191,90,242,.45);
+    transform:scaleX(0); transform-origin:left; animation:xcover 8.4s ease-in-out infinite; }
+  .xm .bar i{ font-style:normal; font-size:9.5px; font-weight:800; letter-spacing:.9px;
+    text-transform:uppercase; color:#f2c6ff; opacity:0;
+    animation:xlabel 8.4s ease-in-out infinite; }
+  .xm .bar::after{ content:""; position:absolute; inset:0;
+    background:linear-gradient(105deg, transparent 30%, rgba(242,198,255,.28) 50%, transparent 70%);
+    transform:translateX(-130%); animation:xshine 8.4s ease-in-out infinite; }
+  .xm:nth-child(2) .bar, .xm:nth-child(2) .bar i, .xm:nth-child(2) .bar::after{ animation-delay:1.4s; }
+  .xm:nth-child(3) .bar, .xm:nth-child(3) .bar i, .xm:nth-child(3) .bar::after{ animation-delay:2.8s; }
+  @keyframes xcover{
+    0%,6%{ transform:scaleX(0); transform-origin:left; }
+    16%{ transform:scaleX(1); transform-origin:left; }
+    56%{ transform:scaleX(1); transform-origin:right; }
+    64%,100%{ transform:scaleX(0); transform-origin:right; } }
+  @keyframes xlabel{ 0%,10%{ opacity:0; } 16%,56%{ opacity:1; } 62%,100%{ opacity:0; } }
+  @keyframes xshine{ 0%,18%{ transform:translateX(-130%); }
+    40%,100%{ transform:translateX(130%); } }
+
+  @media (max-width: 480px){
+    .wrap{ width:min(880px, 100% - 28px); }
+    h1{ margin-top:26px; }
+    .panel{ padding:18px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{ animation:none !important; transition:none !important; }
+    .modes .mode{ opacity:1; transform:none; }
+  }
+</style>
+</head>
+<body>
+  <div class="orb orb-a" aria-hidden="true"></div>
+  <div class="orb orb-b" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <div class="top">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M256 0c4.6 0 9.2 1 13.4 2.9L457.7 82.8c22 9.3 38.4 31 38.3 57.2c-.5 99.2-41.3 280.7-213.6 363.2c-16.7 8-36.1 8-52.8 0C57.3 420.7 16.5 239.2 16 140c-.1-26.2 16.3-47.9 38.3-57.2L242.7 2.9C246.8 1 251.4 0 256 0zm0 66.8l0 378.1C394 378 431.1 230.1 432 141.4L256 66.8s0 0 0 0z"/></svg>
+      </span>
+      <span>rsc-sanitize</span>
+      <span class="ver">v0.1.3-hotfix</span>
+      <a class="validator" href="https://tonaents.tech" target="_blank" rel="noopener">config validator
+        <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l82.7 0L201.4 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3l0 82.7c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160c0-17.7-14.3-32-32-32L320 0zM80 32C35.8 32 0 67.8 0 112L0 432c0 44.2 35.8 80 80 80l320 0c44.2 0 80-35.8 80-80l0-112c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 112c0 8.8-7.2 16-16 16L80 448c-8.8 0-16-7.2-16-16l0-320c0-8.8 7.2-16 16-16l112 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L80 32z"/></svg>
+      </a>
+      <span class="gh"><a href="README.md">README</a> · <a href="https://github.com/e888ie/open-source-sensitive-info-sanitizer">source</a></span>
+    </div>
+
+    <h1>rsc-<span>sanitize</span></h1>
+    <p class="sub">A tiny, menu-aware sanitizer for MikroTik RouterOS configs:
+       passwords, keys, usernames, SSIDs and tokens → junk;
+       IPs/MACs → consistent placeholders.
+       <b>Type your config below — it re-sanitizes live.</b> Structure and
+       line numbers stay intact. Zero dependencies, zero network calls.</p>
+    <div class="chips">
+      <span class="chip grad">client-side · your secrets never leave this tab</span>
+      <span class="chip"><b>≈23 KB</b> single file</span>
+      <span class="chip"><b>73</b> sensitive keys · menu-aware</span>
+      <span class="chip"><b>0</b> dependencies</span>
+      <span class="chip"><b>0</b> network calls</span>
+      <span class="chip">MIT</span>
+    </div>
+
+    <div class="creditsrow">
+      <a class="credits" href="https://tikoci.github.io" target="_blank" rel="noopener">
+        <span class="clogo" aria-hidden="true">
+          <svg viewBox="0 0 496 512"><path d="M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8z"/></svg>
+        </span>
+        <span class="ctxt">
+          <span class="cred-l">credits</span>
+          <span class="cred-n">amm0/tikoci</span>
+          <span class="cred-s">thanks for feedback</span>
+        </span>
+        <svg class="cred-up" viewBox="0 0 512 512" aria-hidden="true"><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l82.7 0L201.4 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3l0 82.7c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160c0-17.7-14.3-32-32-32L320 0zM80 32C35.8 32 0 67.8 0 112L0 432c0 44.2 35.8 80 80 80l320 0c44.2 0 80-35.8 80-80l0-112c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 112c0 8.8-7.2 16-16 16L80 448c-8.8 0-16-7.2-16-16l0-320c0-8.8 7.2-16 16-16l112 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L80 32z"/></svg>
+      </a>
+    </div>
+
+    <section>
+      <h2>Pick your <span>mode</span></h2>
+      <div class="modes" id="modes">
+        <button class="mode" id="modeFull" type="button">
+          <i class="glow" aria-hidden="true"></i><i class="sheen" aria-hidden="true"></i>
+          <span class="q" tabindex="0" data-q="modeFull">?</span>
+          <b>Full sanitize</b>
+          <small>secrets + personal data + IPs and MACs</small>
+        </button>
+        <button class="mode" id="modeSec" type="button">
+          <i class="glow" aria-hidden="true"></i><i class="sheen" aria-hidden="true"></i>
+          <span class="q" tabindex="0" data-q="modeSec">?</span>
+          <b>Secrets only</b>
+          <small>credentials wiped, context stays</small>
+        </button>
+      </div>
+      <div class="mrow">
+        <span class="mopt">
+          <label class="sw"><input type="checkbox" id="redactedSw"><span class="knob"></span></label>
+          <span>[Redacted] style</span>
+          <span class="q" tabindex="0" data-q="redacted">?</span>
+        </span>
+        <span class="mopt">
+          <label class="sw"><input type="checkbox" id="syncSw"><span class="knob"></span></label>
+          <span>link scrolling</span>
+        </span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Live <span>demo</span> — this page, offline</h2>
+      <div class="panel">
+        <textarea id="src" spellcheck="false" aria-label="Config to sanitize">/user set admin password=Hunter2SuperSecret!
+/interface pppoe-client add interface=ether1 name=pppoe-out1 user=jsmith@isp.example password=Pa55word!
+/interface wireless set [ find default-name=wlan1 ] ssid="Smith Family 5G"
+/ip address add address=192.168.1.1/24 interface=bridge
+/ip route add dst-address=93.190.20.198/24 gateway=93.190.20.1
+/ip dns set servers=93.190.18.10,93.190.19.10
+/interface wireguard peers add interface=wg1 public-key="uebHywX/BRZEF9V2DzqU2b+D/IymYL6BhAuNP7PUPlA=" private-key="HU8st+J5+PcopIXXK+xWikXHeUvKAfcj665C7wfJYbg="
+/snmp set trap-interfaces=ether1
+/interface ethernet set ether1 mac-address=4C:5E:0C:11:22:33</textarea>
+        <div class="note"><b>100% in this tab</b> — sanitizes as you type, the config is processed by your browser and never sent anywhere. Tick the checkbox on a changed line to keep that line as-is.</div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Before <span>→ after</span></h2>
+      <p class="hint">drag the glowing divider to give either side more room — tick a checkbox on a changed line to keep it exactly as-is ·
+        <span id="exclWrap" hidden><b class="excount" id="exclCount">0</b> lines kept as-is by you</span></p>
+      <div class="duo" id="duo">
+        <div class="pane before">
+          <div class="panehead">
+            <h3>before — your config</h3>
+            <button class="tbtn warn" id="up" type="button" title="Load a config file — it never leaves this tab">
+              <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M246.6 9.4c-12.5-12.5-32.8-12.5-45.3 0l-128 128c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 109.3 192 320c0 17.7 14.3 32 32 32s32-14.3 32-32l0-210.7 73.4 73.4c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-128-128zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64c0 53 43 96 96 96l256 0c53 0 96-43 96-96l0-64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64c0 17.7-14.3 32-32 32L96 480c-17.7 0-32-14.3-32-32l0-64z"/></svg>
+              load .rsc
+            </button>
+          </div>
+          <pre id="before" tabindex="0"></pre>
+        </div>
+        <div class="sep" id="sep" role="separator" aria-orientation="vertical" tabindex="0"
+             aria-label="Resize before and after panes" aria-valuemin="20" aria-valuemax="80"
+             aria-valuenow="50" title="drag me — or focus and use ↑/↓">
+          <span class="grip"></span>
+        </div>
+        <div class="pane after">
+          <div class="panehead">
+            <h3>after — what the sanitizer erased</h3>
+            <button class="tbtn good" id="cp" type="button" title="Copy the sanitized config to the clipboard" disabled>
+              <svg class="i-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.6"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="cpLbl">copy</span>
+            </button>
+            <button class="tbtn good" id="dl" type="button" title="Download the sanitized config as .rsc" disabled>
+              <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 242.7-73.4-73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l128 128c12.5 12.5 32.8 12.5 45.3 0l128-128c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L288 274.7 288 32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64c0 53 43 96 96 96l256 0c53 0 96-43 96-96l0-64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64c0 17.7-14.3 32-32 32L96 480c-17.7 0-32-14.3-32-32l0-64z"/></svg>
+              download .rsc
+            </button>
+          </div>
+          <pre id="after" tabindex="0"></pre>
+        </div>
+      </div>
+      <input type="file" id="file" accept=".rsc,.txt,text/plain" hidden>
+    </section>
+
+    <section>
+      <h2>What got <span>erased</span> — this run</h2>
+      <div class="erlist" id="erlist"></div>
+    </section>
+
+    <section>
+      <h2>How it <span>works</span></h2>
+      <p>The registry of <b>73 sensitive argument names</b> plus <b>23 per-menu rules</b>
+         (wireless SSIDs, container envs, zerotier identities, SNMP communities, LTE/SMS
+         PINs, pppoe/ppp users…) is a union of three sources: MikroTik's own
+         <i>List of menus with sensitive parameters</i>, RouterOS changelogs 7.16–7.24,
+         and real console dumps (115 644 nodes) — not from memory. It deliberately scrubs
+         <b>more than any single RouterOS release hides on export</b>.</p>
+      <ul>
+        <li><b>Secrets → junk that keeps the type:</b> text values get <b>fixed-length
+            junk</b> (the original length is metadata too); digit-only and hex values
+            keep their length (PINs/OTP stay valid); keyword literals
+            (<code>auth-key=none</code>, <code>private-key=auto</code>) are untouched</li>
+        <li><b>WireGuard keys</b> → valid random base64-44, and the same key always
+            maps to the same junk within one run</li>
+        <li><b>Personal data (always on):</b> PPPoE/PPP/LTE usernames, SSIDs, hostnames,
+            SNMP contact/location, DNS static names, <code>user:pass@</code> in URLs,
+            Telegram bot tokens and Bearer headers</li>
+        <li><b>IPv4:</b> private/CGNAT ranges shift <b>as whole aligned subnets</b>
+            (same relations, pools and «this host in this net» stay true);
+            every public /24 gets its own random fake /24 (TEST-NET + benchmark
+            space, host bits kept) — <b>no shared key, nothing to reverse</b>;
+            <code>0.0.0.0/0</code> etc. stay as-is</li>
+        <li><b>IPv6:</b> globals → <code>2001:db8::/32</code> (RFC 3849);
+            ULA/link-local scrambled inside their own blocks with
+            <b>full-width random keys</b> (<code>crypto.getRandomValues</code>)</li>
+        <li><b>MACs</b> → <code>02:00:00:xx:xx:xx</code> (locally administered)</li>
+        <li><b>Line count preserved</b> — report/diff line numbers match the original</li>
+        <li>Returns a <b>substitution map</b> — bring IP quotes back when
+            you need them; <b>secrets are junk for good</b></li>
+      </ul>
+      <p>Full API and guarantees: <a href="README.md">README.md</a> ·
+         source: <a href="sanitize.js">sanitize.js</a> ·
+         repo: <a href="https://github.com/e888ie/open-source-sensitive-info-sanitizer">GitHub</a></p>
+    </section>
+
+    <footer>
+      <a href="https://t.me/tonaents">Telegram — questions</a> ·
+      <a href="mailto:tonaents@gmail.com">tonaents@gmail.com</a><br/>
+      MIT · by TONAENTS · the dictionary is the truth
+    </footer>
+  </div>
+
+  <div class="qov" id="qov" role="dialog" aria-modal="true" aria-labelledby="qovTitle">
+    <div class="qback" data-close></div>
+    <div class="qcard">
+      <button class="qclose" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <h3 id="qovTitle"></h3>
+      <p id="qovBody"></p>
+      <div class="xdemo">
+        <div class="xm"><span class="k">user</span><span class="a">password=</span><span class="v"><span class="vo">Hunter2SuperSecret!</span><span class="bar"><i>Redacted</i></span></span></div>
+        <div class="xm"><span class="k">pppoe-client</span><span class="a">user=</span><span class="v"><span class="vo">jsmith@isp.example</span><span class="bar"><i>Redacted</i></span></span></div>
+        <div class="xm"><span class="k">wireless</span><span class="a">ssid=</span><span class="v"><span class="vo">"Smith Family 5G"</span><span class="bar"><i>Redacted</i></span></span></div>
+      </div>
+      <p class="xnote" id="qovNote"></p>
+    </div>
+  </div>
+
+  <script src="sanitize.js"></script>
+  <script>
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const state = { profile: 'full', redacted: false, sync: false, excluded: new Set() };
+    try{
+      const p = localStorage.getItem('rs-profile');
+      if (p === 'secrets') state.profile = 'secrets';
+      state.redacted = localStorage.getItem('rs-redacted') === '1';
+    }catch(e){}
+    const dlBtn = $('#dl'), fileIn = $('#file'), cpBtn = $('#cp'), cpLbl = $('#cpLbl');
+    let outText = '', srcName = '';
+
+    function diffSpan(a, b, side){
+      let p = 0;
+      const la = a.length, lb = b.length;
+      while (p < la && p < lb && a[p] === b[p]) p++;
+      let s = 0;
+      while (s < la - p && s < lb - p && a[la - 1 - s] === b[lb - 1 - s]) s++;
+      const mid = side === 'before' ? a.slice(p, la - s) : b.slice(p, lb - s);
+      const head = side === 'before' ? a.slice(0, p) : b.slice(0, p);
+      const tail = side === 'before' ? a.slice(la - s) : b.slice(lb - s);
+      return esc(head) + '<mark>' + (esc(mid) || '&nbsp;') + '</mark>' + esc(tail);
+    }
+
+    function renderDuo(text, resText){
+      const before = $('#before'), after = $('#after');
+      const keepB = before.scrollTop, keepA = after.scrollTop;
+      const A = String(text).split(/\r?\n/);
+      const B = String(resText).split(/\r?\n/);
+      const n = Math.max(A.length, B.length);
+      let ob = '', oa = '';
+      for (let i = 0; i < n; i++){
+        const a = A[i] === undefined ? '' : A[i];
+        const b = B[i] === undefined ? '' : B[i];
+        const ch = a !== b;
+        const xc = state.excluded.has(i + 1);
+        const cb = (ch || xc)
+          ? `<span class="ex"><input type="checkbox" data-i="${i + 1}" title="keep this line as-is"${xc ? ' checked' : ''}></span>`
+          : '<span class="ex"></span>';
+        let ax = ch ? diffSpan(a, b, 'after') : (esc(b) || '&nbsp;');
+        if (state.redacted) ax = ax.replace(/\[Redacted\]/g, '<span class="rd">Redacted</span>');
+        ob += `<span class="cl${ch ? ' ch' : ''}${xc ? ' xc' : ''}">${cb}<span class="no">${i + 1}</span><span class="tx">${ch ? diffSpan(a, b, 'before') : (esc(a) || '&nbsp;')}</span></span>`;
+        oa += `<span class="cl${ch ? ' ch' : ''}"><span class="ex"></span><span class="no">${i + 1}</span><span class="tx">${ax}</span></span>`;
+      }
+      before.innerHTML = ob;
+      after.innerHTML = oa;
+      before.scrollTop = keepB;
+      if (state.sync) syncPair(before, after); else after.scrollTop = keepA;
+      before.querySelectorAll('.ex input').forEach(cb =>
+        cb.addEventListener('change', () => {
+          const i = +cb.dataset.i;
+          if (cb.checked) state.excluded.add(i); else state.excluded.delete(i);
+          runDemo(true);
+        }));
+    }
+
+    function erbreak(res){
+      const m = res.map || {};
+      const ex = (pairs) => pairs && pairs.length
+        ? ` — e.g. <code>${esc(pairs[0][0])}</code> → <code>${esc(pairs[0][1])}</code>`
+        : '';
+      const rep = state.redacted ? '[Redacted]' : 'unrecoverable junk';
+      const rows = [];
+      if (res.stats.secrets) rows.push(
+        `<div class="er"><i class="dot sec"></i><b>${res.stats.secrets}</b> secret value(s) → ${rep}` +
+        `<em>secrets are never in the map — unrecoverable</em></div>`);
+      if (res.stats.v4) rows.push(
+        `<div class="er"><i class="dot ip"></i><b>${res.stats.v4}</b> IPv4 address(es) → consistent placeholders` +
+        `${ex(m.v4)}<em>whole subnets shift together</em></div>`);
+      if (res.stats.v6) rows.push(
+        `<div class="er"><i class="dot v6"></i><b>${res.stats.v6}</b> IPv6 address(es) → consistent placeholders` +
+        `${ex(m.v6)}<em>globals → 2001:db8::/32</em></div>`);
+      if (res.stats.mac) rows.push(
+        `<div class="er"><i class="dot mac"></i><b>${res.stats.mac}</b> MAC(s) → 02:00:00:xx:xx:xx` +
+        `${ex(m.mac)}<em>locally administered</em></div>`);
+      $('#erlist').innerHTML = rows.length
+        ? rows.join('')
+        : `<div class="er">nothing sensitive found — the config is already clean</div>`;
+    }
+
+    function updateExclNote(){
+      const w = $('#exclWrap');
+      if (state.excluded.size){
+        $('#exclCount').textContent = state.excluded.size;
+        w.hidden = false;
+      } else w.hidden = true;
+    }
+
+    function runDemo(keep){
+      const text = $('#src').value;
+      if (!keep) state.excluded.clear();
+      if (!text.trim()){
+        outText = ''; dlBtn.disabled = true; cpBtn.disabled = true;
+        $('#before').innerHTML = '';
+        $('#after').innerHTML = '';
+        $('#stats').innerHTML = '';
+        $('#erlist').innerHTML = '';
+        updateExclNote();
+        return;
+      }
+      if (typeof RscSanitizer === 'undefined' || !RscSanitizer.scrub){
+        outText = ''; dlBtn.disabled = true; cpBtn.disabled = true;
+        $('#erlist').innerHTML =
+          `<div class="er"><i class="dot sec"></i>sanitize.js failed to load — open this page over http(s)`;
+        return;
+      }
+      const opts = { profile: state.profile, mode: state.redacted ? 'redacted' : 'junk' };
+      if (state.excluded.size) opts.exclude = [...state.excluded];
+      const res = RscSanitizer.scrub(text, opts);
+      outText = res.text;
+      dlBtn.disabled = !outText;
+      cpBtn.disabled = !outText;
+      renderDuo(text, res.text);
+      $('#stats').innerHTML =
+        `<span class="st">secrets<b>${res.stats.secrets}</b></span>` +
+        `<span class="st">ipv4<b>${res.stats.v4}</b></span>` +
+        `<span class="st">ipv6<b>${res.stats.v6}</b></span>` +
+        `<span class="st">mac<b>${res.stats.mac}</b></span>` +
+        (state.profile === 'secrets'
+          ? `<span class="st">mode<b>secrets only</b></span>` : '') +
+        (state.redacted ? `<span class="st">style<b>[Redacted]</b></span>` : '');
+      const linesIn = text.split(/\r?\n/).length,
+            linesOut = res.text.split(/\r?\n/).length;
+      if (linesIn !== linesOut)
+        $('.stats').insertAdjacentHTML('beforeend',
+          `<span class="st">lines<b>${linesIn}→${linesOut}</b></span>`);
+      erbreak(res);
+      updateExclNote();
+    }
+
+    function applyMode(){
+      $('#modeFull').classList.toggle('on', state.profile === 'full');
+      $('#modeSec').classList.toggle('on', state.profile === 'secrets');
+      $('#redactedSw').checked = state.redacted;
+      $('#duo').classList.toggle('rd', state.redacted);
+    }
+    $('#modeFull').addEventListener('click', () => {
+      state.profile = 'full';
+      try{ localStorage.setItem('rs-profile', 'full'); }catch(e){}
+      applyMode(); runDemo();
+    });
+    $('#modeSec').addEventListener('click', () => {
+      state.profile = 'secrets';
+      try{ localStorage.setItem('rs-profile', 'secrets'); }catch(e){}
+      applyMode(); runDemo();
+    });
+    $('#redactedSw').addEventListener('change', e => {
+      state.redacted = e.target.checked;
+      try{ localStorage.setItem('rs-redacted', state.redacted ? '1' : '0'); }catch(e){}
+      runDemo();
+    });
+    $('#syncSw').addEventListener('change', e => { state.sync = e.target.checked; });
+
+    function syncPair(a, b){
+      const maxA = a.scrollHeight - a.clientHeight;
+      const maxB = b.scrollHeight - b.clientHeight;
+      const t = maxA > 0 ? Math.round((a.scrollTop / maxA) * maxB) : 0;
+      if (Math.abs(b.scrollTop - t) >= 1) b.scrollTop = t;
+    }
+    const pB = $('#before'), pA = $('#after');
+    pB.addEventListener('scroll', () => { if (state.sync) syncPair(pB, pA); });
+    pA.addEventListener('scroll', () => { if (state.sync) syncPair(pA, pB); });
+
+    const duo = $('#duo'), sep = $('#sep');
+    function applySplit(pct){
+      pct = Math.round(Math.min(80, Math.max(20, pct)));
+      duo.style.setProperty('--split', pct + '%');
+      sep.setAttribute('aria-valuenow', pct);
+      sep.setAttribute('aria-valuetext', pct + '%');
+    }
+    let sepDrag = false;
+    sep.addEventListener('pointerdown', e => {
+      sepDrag = true;
+      sep.classList.add('dragging');
+      sep.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    sep.addEventListener('pointermove', e => {
+      if (!sepDrag) return;
+      const r = duo.getBoundingClientRect();
+      applySplit(((e.clientY - r.top) / r.height) * 100);
+    });
+    ['pointerup', 'pointercancel'].forEach(t => sep.addEventListener(t, () => {
+      sepDrag = false;
+      sep.classList.remove('dragging');
+    }));
+    sep.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowUp' ? -4 : e.key === 'ArrowDown' ? 4 : 0;
+      if (!d) return;
+      e.preventDefault();
+      applySplit((parseFloat(duo.style.getPropertyValue('--split')) || 50) + d);
+    });
+
+    dlBtn.addEventListener('click', () => {
+      if (!outText) return;
+      const url = URL.createObjectURL(new Blob([outText], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (srcName || 'config') + '-sanitized.rsc';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    });
+
+    let cpT = null;
+    cpBtn.addEventListener('click', async () => {
+      if (!outText) return;
+      let ok = false;
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        try{ await navigator.clipboard.writeText(outText); ok = true; }catch(e){}
+      }
+      if (!ok){
+        const t = document.createElement('textarea');
+        t.value = outText;
+        t.setAttribute('readonly', '');
+        t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+        document.body.appendChild(t);
+        t.select();
+        try{ ok = document.execCommand('copy'); }catch(e){}
+        t.remove();
+      }
+      if (!ok) return;
+      cpBtn.classList.add('ok');
+      cpLbl.textContent = 'copied';
+      clearTimeout(cpT);
+      cpT = setTimeout(() => {
+        cpBtn.classList.remove('ok');
+        cpLbl.textContent = 'copy';
+      }, 1500);
+    });
+
+    $('#up').addEventListener('click', () => fileIn.click());
+    fileIn.addEventListener('change', () => {
+      const f = fileIn.files && fileIn.files[0];
+      if (!f) return;
+      srcName = f.name.replace(/\.(rsc|txt)$/i, '');
+      const r = new FileReader();
+      r.onload = () => { $('#src').value = String(r.result); runDemo(false); };
+      r.readAsText(f);
+      fileIn.value = '';
+    });
+
+    let liveT = null;
+    $('#src').addEventListener('input', () => {
+      clearTimeout(liveT);
+      liveT = setTimeout(() => runDemo(false), 120);
+    });
+
+    function holdScroll(el){
+      el.addEventListener('wheel', e => {
+        if (e.ctrlKey) return;
+        const maxY = el.scrollHeight - el.clientHeight;
+        const maxX = el.scrollWidth - el.clientWidth;
+        if (maxY <= 0 && maxX <= 0) return;
+        const blockY = maxY > 0 && ((e.deltaY < 0 && el.scrollTop <= 0) ||
+                                    (e.deltaY > 0 && el.scrollTop >= maxY - 1));
+        const blockX = maxX > 0 && ((e.deltaX < 0 && el.scrollLeft <= 0) ||
+                                    (e.deltaX > 0 && el.scrollLeft >= maxX - 1));
+        if (blockY || blockX) e.preventDefault();
+      }, { passive:false });
+    }
+    holdScroll($('#before'));
+    holdScroll($('#after'));
+
+    const QOV = {
+      modeFull: {
+        title: 'Full sanitize — how it works',
+        body: 'Everything goes: passwords and keys, usernames, SSIDs, hostnames, IPs and MACs. Every sensitive value is wiped to same-shaped junk, addresses shift as whole subnets so relations survive, and line numbers stay put. Maximum anonymity before posting a config publicly.',
+        note: 'The bars show the [Redacted] style — with plain junk mode you get random garbage of the same shape instead. IPs and MACs become consistent placeholders, not bars.'
+      },
+      modeSec: {
+        title: 'Secrets only — how it works',
+        body: 'Only credentials are wiped: passwords, keys, tokens and PINs. Usernames, SSIDs and addresses stay readable, so the config keeps its meaning for a colleague or for support.',
+        note: 'Only the values below are erased in this mode — everything else passes through untouched.'
+      },
+      redacted: {
+        title: '[Redacted] style — how it looks',
+        body: 'Secrets are replaced with [Redacted] instead of random junk, so nobody mistakes them for real values. Digits, hex and WireGuard keys lose their shape here: this output is for humans to read, not for import.',
+        note: 'Same wiping underneath — switching this toggle only changes how the erased values look.'
+      }
+    };
+    const qov = $('#qov'), qovTitle = $('#qovTitle'),
+          qovBody = $('#qovBody'), qovNote = $('#qovNote');
+    let qovFrom = null;
+    function openQov(key, el){
+      const c = QOV[key];
+      if (!c) return;
+      qovTitle.textContent = c.title;
+      qovBody.textContent = c.body;
+      qovNote.textContent = c.note;
+      qovFrom = el || null;
+      qov.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      qov.querySelector('.qclose').focus();
+    }
+    function closeQov(){
+      qov.classList.remove('open');
+      document.body.style.overflow = '';
+      if (qovFrom) qovFrom.focus();
+      qovFrom = null;
+    }
+    qov.addEventListener('click', e => {
+      if (e.target.closest('[data-close]')) closeQov();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && qov.classList.contains('open')) closeQov();
+    });
+    document.querySelectorAll('.q[data-q]').forEach(q => {
+      q.addEventListener('click', e => {
+        e.stopPropagation();
+        openQov(q.dataset.q, q);
+      });
+      q.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' '){
+          e.preventDefault();
+          e.stopPropagation();
+          openQov(q.dataset.q, q);
+        }
+      });
+    });
+
+    applyMode();
+    runDemo();
+  </script>
+</body>
+</html>
