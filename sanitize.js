@@ -658,7 +658,7 @@ function scrub(text, opts) {
            map: { v4: [...memo.v4], v6: [...memo.v6], mac: [...memo.mac] } };
 }
 const RscSanitizer = {
-  VERSION: 'v0.1.3-hotfix',
+  VERSION: 'v0.1.4',
   scrub: scrub,
   SENSITIVE_KEYS: BASE_KEYS.slice(),
   MENU_KEYS: JSON.parse(JSON.stringify(MENU_KEYS)),

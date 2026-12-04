@@ -383,6 +383,81 @@
   @keyframes xshine{ 0%,18%{ transform:translateX(-130%); }
     40%,100%{ transform:translateX(130%); } }
 
+  .duo{ position:relative; overflow:hidden; }
+  .duo .dsheen{ position:absolute; inset:0; z-index:3; pointer-events:none; opacity:0;
+    background:linear-gradient(105deg, transparent 25%, rgba(124,192,255,.14) 46%,
+      rgba(177,140,255,.14) 54%, transparent 75%);
+    transform:translateX(-130%); }
+  .duo.swap .dsheen{ animation:dsweep .9s cubic-bezier(.33,.7,.25,1) both; }
+  @keyframes dsweep{ 0%{ opacity:0; transform:translateX(-130%); }
+    30%{ opacity:1; } 100%{ opacity:0; transform:translateX(130%); } }
+  .duo.swap .pane{ animation:pmorph .55s var(--spring) both; }
+  @keyframes pmorph{ 0%{ transform:scale(.982); opacity:.7; } 100%{ transform:none; opacity:1; } }
+  .duo.sbs{ flex-direction:row; }
+  .duo.sbs .pane{ min-width:0; }
+  .duo.sbs .sep{ flex:0 0 22px; width:22px; height:auto; cursor:col-resize; }
+  .duo.sbs .sep .grip{ transform:rotate(90deg); }
+  #beforeEdit{ display:none; flex:1 1 auto; min-height:0; resize:none;
+    font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:12.5px; line-height:1.6;
+    color:#ffe3ba; background:rgba(0,0,0,.30); border:1px solid rgba(240,178,90,.35);
+    border-radius:14px; padding:14px 16px; caret-color:#f0b25a; }
+  #beforeEdit:focus{ outline:2px solid rgba(240,178,90,.55); outline-offset:2px; }
+  .duo.editing #beforeEdit{ display:block; }
+  .duo.editing #before{ display:none; }
+  .tbtn.live{ color:#ffd9a0; border-color:rgba(240,178,90,.75); background:rgba(240,178,90,.2);
+    animation:penpulse 2.4s ease-in-out infinite; }
+  @keyframes penpulse{ 0%,100%{ box-shadow:0 0 16px -5px rgba(240,178,90,.7); }
+    50%{ box-shadow:0 0 22px -4px rgba(240,178,90,.95); } }
+  .tbtn svg.i-pen{ fill:none; stroke:currentColor; stroke-width:2.4;
+    stroke-linecap:round; stroke-linejoin:round; }
+  .sbsopt{ position:relative; padding:7px 12px; border-radius:12px;
+    border:1px solid var(--card-stroke); background:var(--card);
+    transition:border-color .3s ease, background .3s ease, box-shadow .5s ease; }
+  .sbsopt.on{ border-color:transparent;
+    background:
+      linear-gradient(rgba(10,12,18,.85), rgba(10,12,18,.85)) padding-box,
+      linear-gradient(92deg, rgba(124,192,255,.7), rgba(177,140,255,.7)) border-box;
+    box-shadow:0 8px 24px -12px rgba(10,132,255,.55), inset 0 1px 0 rgba(255,255,255,.12); }
+  .sbsopt .psheen{ position:absolute; inset:0; border-radius:inherit; overflow:hidden;
+    pointer-events:none; }
+  .sbsopt .psheen::after{ content:""; position:absolute; inset:0; opacity:0;
+    transform:translateX(-130%);
+    background:linear-gradient(105deg, transparent 25%, rgba(124,192,255,.2) 46%,
+      rgba(177,140,255,.2) 54%, transparent 75%); }
+  .sbsopt.on .psheen::after{ animation:sweep .95s cubic-bezier(.33,.7,.25,1) .05s both; }
+  .sbsopt .sbsic{ width:13px; height:13px; flex:none; fill:none; stroke:#8fc6ff;
+    stroke-width:2.2; stroke-linecap:round;
+    transition:transform .5s var(--spring); }
+  .sbsopt.on .sbsic{ transform:rotate(90deg); }
+  .xsbs{ display:grid; place-items:center; padding:14px 6px 10px; }
+  .xsbs-frame{ position:relative; display:block; width:min(240px, 100%); height:150px;
+    border-radius:12px; background:rgba(0,0,0,.40); border:1px solid rgba(255,255,255,.10); }
+  .xsbs-p{ position:absolute; display:grid; place-items:center; border-radius:8px;
+    font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase;
+    animation-duration:8.4s; animation-iteration-count:infinite;
+    animation-timing-function:cubic-bezier(.65,0,.35,1); }
+  .xsbs-p.p1{ top:6%; left:5%; width:90%; height:41%;
+    background:rgba(240,178,90,.15); border:1px solid rgba(240,178,90,.5); color:#ffe3ba;
+    animation-name:sbsA; }
+  .xsbs-p.p2{ top:53%; left:5%; width:90%; height:41%;
+    background:rgba(124,192,255,.13); border:1px solid rgba(124,192,255,.5); color:#cfe8ff;
+    animation-name:sbsB; }
+  @keyframes sbsA{
+    0%,8%{ top:6%; left:5%; width:90%; height:41%; }
+    30%,62%{ top:6%; left:5%; width:42%; height:88%; }
+    86%,100%{ top:6%; left:5%; width:90%; height:41%; }
+  }
+  @keyframes sbsB{
+    0%,8%{ top:53%; left:5%; width:90%; height:41%; }
+    30%,62%{ top:6%; left:53%; width:42%; height:88%; }
+    86%,100%{ top:53%; left:5%; width:90%; height:41%; }
+  }
+  @media (max-width: 640px){
+    .duo.sbs{ flex-direction:column; }
+    .duo.sbs .sep{ flex:none; width:auto; height:22px; cursor:row-resize; }
+    .duo.sbs .sep .grip{ transform:none; }
+  }
+
   @media (max-width: 480px){
     .wrap{ width:min(880px, 100% - 28px); }
     h1{ margin-top:26px; }
@@ -404,7 +479,7 @@
         <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M256 0c4.6 0 9.2 1 13.4 2.9L457.7 82.8c22 9.3 38.4 31 38.3 57.2c-.5 99.2-41.3 280.7-213.6 363.2c-16.7 8-36.1 8-52.8 0C57.3 420.7 16.5 239.2 16 140c-.1-26.2 16.3-47.9 38.3-57.2L242.7 2.9C246.8 1 251.4 0 256 0zm0 66.8l0 378.1C394 378 431.1 230.1 432 141.4L256 66.8s0 0 0 0z"/></svg>
       </span>
       <span>rsc-sanitize</span>
-      <span class="ver">v0.1.3-hotfix</span>
+      <span class="ver">v0.1.4</span>
       <a class="validator" href="https://tonaents.tech" target="_blank" rel="noopener">config validator
         <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l82.7 0L201.4 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3l0 82.7c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160c0-17.7-14.3-32-32-32L320 0zM80 32C35.8 32 0 67.8 0 112L0 432c0 44.2 35.8 80 80 80l320 0c44.2 0 80-35.8 80-80l0-112c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 112c0 8.8-7.2 16-16 16L80 448c-8.8 0-16-7.2-16-16l0-320c0-8.8 7.2-16 16-16l112 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L80 32z"/></svg>
       </a>
@@ -466,6 +541,13 @@
           <label class="sw"><input type="checkbox" id="syncSw"><span class="knob"></span></label>
           <span>link scrolling</span>
         </span>
+        <span class="mopt sbsopt" id="sbsPill">
+          <svg class="sbsic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6.5" rx="1.5"/><rect x="3" y="13.5" width="18" height="6.5" rx="1.5"/></svg>
+          <label class="sw"><input type="checkbox" id="sbsSw"><span class="knob"></span></label>
+          <span>side by side</span>
+          <span class="q" tabindex="0" data-q="sbs">?</span>
+          <i class="psheen" aria-hidden="true"></i>
+        </span>
       </div>
     </section>
 
@@ -494,16 +576,21 @@
         <div class="pane before">
           <div class="panehead">
             <h3>before — your config</h3>
+            <button class="tbtn warn" id="editBtn" type="button" aria-pressed="false" title="Edit the config right here — it re-sanitizes live">
+              <svg class="i-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              redact
+            </button>
             <button class="tbtn warn" id="up" type="button" title="Load a config file — it never leaves this tab">
               <svg viewBox="0 0 512 512" aria-hidden="true"><path d="M246.6 9.4c-12.5-12.5-32.8-12.5-45.3 0l-128 128c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 109.3 192 320c0 17.7 14.3 32 32 32s32-14.3 32-32l0-210.7 73.4 73.4c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-128-128zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64c0 53 43 96 96 96l256 0c53 0 96-43 96-96l0-64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64c0 17.7-14.3 32-32 32L96 480c-17.7 0-32-14.3-32-32l0-64z"/></svg>
               load .rsc
             </button>
           </div>
           <pre id="before" tabindex="0"></pre>
+          <textarea id="beforeEdit" spellcheck="false" aria-label="Edit the config — re-sanitizes live"></textarea>
         </div>
-        <div class="sep" id="sep" role="separator" aria-orientation="vertical" tabindex="0"
+        <div class="sep" id="sep" role="separator" aria-orientation="horizontal" tabindex="0"
              aria-label="Resize before and after panes" aria-valuemin="20" aria-valuemax="80"
-             aria-valuenow="50" title="drag me — or focus and use ↑/↓">
+             aria-valuenow="50" title="drag me — or focus and use arrow keys">
           <span class="grip"></span>
         </div>
         <div class="pane after">
@@ -520,6 +607,7 @@
           </div>
           <pre id="after" tabindex="0"></pre>
         </div>
+        <i class="dsheen" aria-hidden="true"></i>
       </div>
       <input type="file" id="file" accept=".rsc,.txt,text/plain" hidden>
     </section>
@@ -580,11 +668,7 @@
       </button>
       <h3 id="qovTitle"></h3>
       <p id="qovBody"></p>
-      <div class="xdemo">
-        <div class="xm"><span class="k">user</span><span class="a">password=</span><span class="v"><span class="vo">Hunter2SuperSecret!</span><span class="bar"><i>Redacted</i></span></span></div>
-        <div class="xm"><span class="k">pppoe-client</span><span class="a">user=</span><span class="v"><span class="vo">jsmith@isp.example</span><span class="bar"><i>Redacted</i></span></span></div>
-        <div class="xm"><span class="k">wireless</span><span class="a">ssid=</span><span class="v"><span class="vo">"Smith Family 5G"</span><span class="bar"><i>Redacted</i></span></span></div>
-      </div>
+      <div class="xdemo" id="qovDemo"></div>
       <p class="xnote" id="qovNote"></p>
     </div>
   </div>
@@ -593,11 +677,12 @@
   <script>
     const $ = s => document.querySelector(s);
     const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    const state = { profile: 'full', redacted: false, sync: false, excluded: new Set() };
+    const state = { profile: 'full', redacted: false, sync: false, sbs: false, edit: false, excluded: new Set() };
     try{
       const p = localStorage.getItem('rs-profile');
       if (p === 'secrets') state.profile = 'secrets';
       state.redacted = localStorage.getItem('rs-redacted') === '1';
+      state.sbs = localStorage.getItem('rs-sbs') === '1';
     }catch(e){}
     const dlBtn = $('#dl'), fileIn = $('#file'), cpBtn = $('#cp'), cpLbl = $('#cpLbl');
     let outText = '', srcName = '';
@@ -743,6 +828,32 @@
     });
     $('#syncSw').addEventListener('change', e => { state.sync = e.target.checked; });
 
+    const editBtn = $('#editBtn'), beforeEdit = $('#beforeEdit'), srcTa = $('#src');
+    let editT = null;
+    function setEdit(on){
+      state.edit = on;
+      duo.classList.toggle('editing', on);
+      editBtn.classList.toggle('live', on);
+      editBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on){
+        beforeEdit.value = srcTa.value;
+        beforeEdit.focus();
+        beforeEdit.setSelectionRange(beforeEdit.value.length, beforeEdit.value.length);
+      } else {
+        srcTa.value = beforeEdit.value;
+        runDemo(false);
+      }
+    }
+    editBtn.addEventListener('click', () => setEdit(!state.edit));
+    beforeEdit.addEventListener('input', () => {
+      srcTa.value = beforeEdit.value;
+      clearTimeout(editT);
+      editT = setTimeout(() => runDemo(false), 120);
+    });
+    beforeEdit.addEventListener('keydown', e => {
+      if (e.key === 'Escape') setEdit(false);
+    });
+
     function syncPair(a, b){
       const maxA = a.scrollHeight - a.clientHeight;
       const maxB = b.scrollHeight - b.clientHeight;
@@ -753,13 +864,28 @@
     pB.addEventListener('scroll', () => { if (state.sync) syncPair(pB, pA); });
     pA.addEventListener('scroll', () => { if (state.sync) syncPair(pA, pB); });
 
-    const duo = $('#duo'), sep = $('#sep');
+    const duo = $('#duo'), sep = $('#sep'), sbsSw = $('#sbsSw'), sbsPill = $('#sbsPill');
     function applySplit(pct){
       pct = Math.round(Math.min(80, Math.max(20, pct)));
       duo.style.setProperty('--split', pct + '%');
       sep.setAttribute('aria-valuenow', pct);
       sep.setAttribute('aria-valuetext', pct + '%');
     }
+    function applySbs(on){
+      duo.classList.toggle('sbs', on);
+      sbsSw.checked = on;
+      sbsPill.classList.toggle('on', on);
+      sep.setAttribute('aria-orientation', on ? 'vertical' : 'horizontal');
+    }
+    let swapT = null;
+    sbsSw.addEventListener('change', () => {
+      state.sbs = sbsSw.checked;
+      try{ localStorage.setItem('rs-sbs', state.sbs ? '1' : '0'); }catch(e){}
+      applySbs(state.sbs);
+      duo.classList.add('swap');
+      clearTimeout(swapT);
+      swapT = setTimeout(() => duo.classList.remove('swap'), 950);
+    });
     let sepDrag = false;
     sep.addEventListener('pointerdown', e => {
       sepDrag = true;
@@ -770,14 +896,17 @@
     sep.addEventListener('pointermove', e => {
       if (!sepDrag) return;
       const r = duo.getBoundingClientRect();
-      applySplit(((e.clientY - r.top) / r.height) * 100);
+      const pct = duo.classList.contains('sbs')
+        ? ((e.clientX - r.left) / r.width) * 100
+        : ((e.clientY - r.top) / r.height) * 100;
+      applySplit(pct);
     });
     ['pointerup', 'pointercancel'].forEach(t => sep.addEventListener(t, () => {
       sepDrag = false;
       sep.classList.remove('dragging');
     }));
     sep.addEventListener('keydown', e => {
-      const d = e.key === 'ArrowUp' ? -4 : e.key === 'ArrowDown' ? 4 : 0;
+      const d = { ArrowUp: -4, ArrowLeft: -4, ArrowDown: 4, ArrowRight: 4 }[e.key] || 0;
       if (!d) return;
       e.preventDefault();
       applySplit((parseFloat(duo.style.getPropertyValue('--split')) || 50) + d);
@@ -828,13 +957,18 @@
       if (!f) return;
       srcName = f.name.replace(/\.(rsc|txt)$/i, '');
       const r = new FileReader();
-      r.onload = () => { $('#src').value = String(r.result); runDemo(false); };
+      r.onload = () => {
+        $('#src').value = String(r.result);
+        if (state.edit) beforeEdit.value = $('#src').value;
+        runDemo(false);
+      };
       r.readAsText(f);
       fileIn.value = '';
     });
 
     let liveT = null;
     $('#src').addEventListener('input', () => {
+      if (state.edit && beforeEdit.value !== $('#src').value) beforeEdit.value = $('#src').value;
       clearTimeout(liveT);
       liveT = setTimeout(() => runDemo(false), 120);
     });
@@ -855,21 +989,36 @@
     holdScroll($('#before'));
     holdScroll($('#after'));
 
+    const DEMO_LINES =
+      '<div class="xm"><span class="k">user</span><span class="a">password=</span><span class="v"><span class="vo">Hunter2SuperSecret!</span><span class="bar"><i>Redacted</i></span></span></div>' +
+      '<div class="xm"><span class="k">pppoe-client</span><span class="a">user=</span><span class="v"><span class="vo">jsmith@isp.example</span><span class="bar"><i>Redacted</i></span></span></div>' +
+      '<div class="xm"><span class="k">wireless</span><span class="a">ssid=</span><span class="v"><span class="vo">"Smith Family 5G"</span><span class="bar"><i>Redacted</i></span></span></div>';
+    const DEMO_SBS =
+      '<div class="xsbs"><span class="xsbs-frame"><span class="xsbs-p p1">before</span><span class="xsbs-p p2">after</span></span></div>';
     const QOV = {
       modeFull: {
         title: 'Full sanitize — how it works',
         body: 'Everything goes: passwords and keys, usernames, SSIDs, hostnames, IPs and MACs. Every sensitive value is wiped to same-shaped junk, addresses shift as whole subnets so relations survive, and line numbers stay put. Maximum anonymity before posting a config publicly.',
-        note: 'The bars show the [Redacted] style — with plain junk mode you get random garbage of the same shape instead. IPs and MACs become consistent placeholders, not bars.'
+        note: 'The bars show the [Redacted] style — with plain junk mode you get random garbage of the same shape instead. IPs and MACs become consistent placeholders, not bars.',
+        demo: DEMO_LINES
       },
       modeSec: {
         title: 'Secrets only — how it works',
         body: 'Only credentials are wiped: passwords, keys, tokens and PINs. Usernames, SSIDs and addresses stay readable, so the config keeps its meaning for a colleague or for support.',
-        note: 'Only the values below are erased in this mode — everything else passes through untouched.'
+        note: 'Only the values below are erased in this mode — everything else passes through untouched.',
+        demo: DEMO_LINES
       },
       redacted: {
         title: '[Redacted] style — how it looks',
         body: 'Secrets are replaced with [Redacted] instead of random junk, so nobody mistakes them for real values. Digits, hex and WireGuard keys lose their shape here: this output is for humans to read, not for import.',
-        note: 'Same wiping underneath — switching this toggle only changes how the erased values look.'
+        note: 'Same wiping underneath — switching this toggle only changes how the erased values look.',
+        demo: DEMO_LINES
+      },
+      sbs: {
+        title: 'Side by side — the layout switch',
+        body: 'Stacked panes bury the point: before sits on top of after, so every comparison means jumping up and down and the eye keeps losing the line it was checking. Side by side puts the original on the left and the sanitized copy on the right — the same line numbers face each other, every changed line stays on one visual row, and link scrolling keeps both panes at the same depth while you read.',
+        note: 'The diagram is the switch itself: the panes start stacked on top of each other, then step apart into columns, and back — on a slow loop. On narrow screens there is no room for columns, so the panes stay stacked.',
+        demo: DEMO_SBS
       }
     };
     const qov = $('#qov'), qovTitle = $('#qovTitle'),
@@ -880,6 +1029,7 @@
       if (!c) return;
       qovTitle.textContent = c.title;
       qovBody.textContent = c.body;
+      $('#qovDemo').innerHTML = c.demo;
       qovNote.textContent = c.note;
       qovFrom = el || null;
       qov.classList.add('open');
@@ -913,6 +1063,7 @@
     });
 
     applyMode();
+    applySbs(state.sbs);
     runDemo();
   </script>
 </body>

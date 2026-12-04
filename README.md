@@ -5,7 +5,7 @@ it returns a sanitized copy: passwords, keys and personal data become junk,
 IP addresses and MACs become consistent placeholders. Everything runs in the
 browser, nothing is uploaded.
 
-- Version: v0.1.3-hotfix (2026-12-03)
+- Version: v0.1.4 (2026-12-04)
 - One file, about 23 KB, zero dependencies
 - License: MIT
 - Live demo: https://e888ie.github.io/open-source-sensitive-info-sanitizer/
@@ -33,7 +33,7 @@ As a script tag:
   res.stats;  // { secrets: n, v4: n, v6: n, mac: n }
   res.map;    // { v4: [[orig, sub], ...], v6: [...], mac: [...] }
 
-  RscSanitizer.VERSION;  // v0.1.3-hotfix
+  RscSanitizer.VERSION;  // v0.1.4
 
   const res2 = RscSanitizer.scrub(configText, {
     mode: 'redacted',    // secrets become [Redacted] instead of junk
@@ -181,6 +181,25 @@ original address.
 
 ## Changelog
 
+### v0.1.4 (2026-12-04)
+
+Demo page:
+
+- side by side layout: a new toggle in the options row stands the two panes
+  next to each other, original on the left, sanitized copy on the right,
+  same line numbers facing each other; off keeps the stacked layout. The
+  switch animates: the divider grip turns 90 degrees, a light sweep crosses
+  the panes, the toggle gets a gradient border. The choice is remembered,
+  narrow screens fall back to stacked
+- the toggle's `?` badge opens an explainer card in the same style as the
+  others: an 8.4s loop where two mini panes start stacked on top of each
+  other, then step apart into columns and back
+- live editing in the before pane: a pencil button (`redact`) turns the
+  pane into an editable surface and every edit re-runs the sanitizer in
+  real time — the after pane, the counters and the erased list update as
+  you type. The top textarea and file loading stay in sync both ways,
+  `Esc` exits editing
+
 ### v0.1.3-hotfix (2026-12-03)
 
 Demo page:
@@ -200,15 +219,30 @@ Demo page:
 - `?` badges open an explainer card on click, with a slow looping
   replace-to-`[Redacted]` animation; hover popups are gone
 
+sanitizer core:
+
+- Factory defaults are preserved: `ssid=Mikrotik`, `/system identity
+  name=MikroTik`, `snmp community name=public`; everything else on those
+  keys is still scrubbed
+- Values split across lines are now scrubbed: `key=` at the end of a line
+  with the value on the next line, including quoted values and backslash
+  continuations
+- New scrub options: mode 'redacted' (secrets become a `[Redacted]` marker
+  instead of junk), profile 'secrets' (credentials only: usernames, SSIDs
+  and addresses stay readable), exclude (1-based line numbers kept exactly
+  as-is)
+
 ## Repository layout
 
 - `sanitize.js`: the sanitizer, the only runtime file
 - `index.html`: offline demo page, works without a server. Pick a mode
-  (Full sanitize or Secrets only), switch junk to `[Redacted]` style, load a
-  `.rsc` file, resize the two panes with the split slider, link their
-  scrolling, copy or download the sanitized copy, tick a checkbox on any
-  touched line to keep it exactly as-is, and click any `?` badge for an
-  animated how-it-works card.
+  (Full sanitize or Secrets only), switch junk to `[Redacted]` style, put
+  the two panes side by side or keep them stacked, edit the original right
+  in the before pane with the redact pencil, load a `.rsc` file, resize
+  the two panes with the split slider, link their scrolling, copy or
+  download the sanitized copy, tick a checkbox on any touched line to keep
+  it exactly as-is, and click any `?` badge for an animated how-it-works
+  card.
 - `publish.sh`: dev helper that syncs `sanitize.js` from the main project
 
 ## Deploy on GitHub Pages
@@ -216,6 +250,15 @@ Demo page:
 The repository is fully static. In GitHub settings point Pages at the branch
 root (Deploy from a branch). `index.html` becomes the demo page, it loads
 `sanitize.js` from the same directory. There is no build step.
+
+## Credits
+
+- @jaclaz — the v0.1.3 review (factory defaults, the `[Redacted]` marker,
+  the demo fixes) and the feedback behind v0.1.4 (side by side layout,
+  live editing)
+- @Amm0 — the v0.1.1 code review and the repro scripts (`probe.js`,
+  `xor.js`)
+- amm0/tikoci — the dictionary sources build on their console dumps work
 
 ## License
 
